@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070910">
+  <title>Pankaj Das — Video Editor & Motion Graphics Artist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#06080f',
+              surface: '#0d111d',
+              card: '#121727',
+              border: 'rgba(255, 255, 255, 0.08)',
+              accent: '#8b5cf6',
+              cyan: '#2dd4bf',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Studio Grade Effects & Scrollbars */
+    body {
+      background-color: #06080f;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Ambient Studio Lighting */
+    .ambient-glow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background: 
+        radial-gradient(circle at 18% -5%, rgba(139, 92, 246, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 85% 12%, rgba(45, 212, 191, 0.11) 0%, transparent 38%),
+        radial-gradient(circle at 50% 95%, rgba(99, 102, 241, 0.08) 0%, transparent 45%);
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(18, 23, 39, 0.78), rgba(11, 15, 26, 0.88));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glass-card:hover {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(139, 92, 246, 0.35);
+      transform: translateY(-3px);
+      box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Cinematic Cover Mesh */
+    .default-cover {
+      background: 
+        radial-gradient(circle at 80% 20%, rgba(45, 212, 191, 0.32), transparent 45%),
+        radial-gradient(circle at 20% 80%, rgba(139, 92, 246, 0.42), transparent 50%),
+        linear-gradient(135deg, #13112b 0%, #1b2847 52%, #0c3b46 100%);
+    }
+
+    /* Hide edit controls smoothly when Edit Mode is OFF */
+    body:not(.edit-mode) .edit-only {
+      display: none !important;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #06080f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 92, 246, 0.5);
+    }
+
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-section {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-violet-500/30 selection:text-violet-200">
+  <div class="ambient-glow"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-2">
+    <div class="px-4 py-2.5 rounded-full bg-slate-900/95 border border-white/15 text-xs font-medium text-white shadow-2xl flex items-center gap-2 backdrop-blur-md">
+      <span class="w-2 h-2 rounded-full bg-teal-400"></span>
+      <span id="toast-msg">Saved</span>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pb-24">
+    
+    <!-- Top Studio Header -->
+    <header class="flex items-center justify-between py-5 text-xs tracking-widest uppercase text-slate-400">
+      <div class="flex items-center gap-2.5">
+        <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+        <span class="font-display font-extrabold text-white tracking-wider text-sm">PD <span class="text-slate-500 font-normal">/</span> STUDIO</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="hidden sm:inline text-slate-400/80 font-medium">Video • Motion • Visuals</span>
+        <span id="edit-badge" class="hidden px-2.5 py-0.5 rounded-full bg-violet-500/20 border border-violet-400/40 text-violet-300 text-[10px] font-bold tracking-wider">EDITING</span>
+      </div>
+    </header>
+
+    <!-- Hero Profile Card -->
+    <section class="glass-panel rounded-3xl overflow-hidden relative">
+      <!-- Cover Image / Gradient -->
+      <div id="cover" class="h-52 sm:h-64 w-full relative default-cover bg-cover bg-center transition-all duration-500">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0d111d] via-[#0d111d]/30 to-transparent"></div>
+        
+        <!-- Cover Edit Action -->
+        <div class="edit-only absolute top-4 right-4 z-20 flex gap-2">
+          <button onclick="chooseImage('cover')" class="px-3.5 py-2 rounded-xl bg-slate-950/75 hover:bg-slate-900 border border-white/15 text-xs font-semibold text-white backdrop-blur-md transition flex items-center gap-1.5 shadow-lg">
+            <svg class="w-3.5 h-3.5 text-teal-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Update Cover
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile Identity Block -->
+      <div class="relative px-6 sm:px-10 pb-8 -mt-16 sm:-mt-20 flex flex-col items-center text-center z-10">
+        <!-- Avatar -->
+        <div class="relative group">
+          <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-full p-1 bg-gradient-to-tr from-violet-500 via-indigo-400 to-teal-400 shadow-2xl">
+            <div id="avatar" class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-3xl sm:text-4xl font-display font-extrabold text-white overflow-hidden">
+              <span>PD</span>
+            </div>
+          </div>
+          <button onclick="chooseImage('avatar')" title="Update profile photo" class="edit-only absolute bottom-1 right-1 p-2.5 rounded-full bg-violet-600 hover:bg-violet-500 text-white border-2 border-[#0d111d] shadow-lg transition transform hover:scale-105">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+          </button>
+        </div>
+
+        <!-- Name & Role -->
+        <div class="mt-4 max-w-xl">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-400/10 border border-teal-400/20 text-teal-300 text-[11px] font-semibold tracking-wide mb-2.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+            Available for Creative Projects
+          </div>
+          <h1 id="name" class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">Pankaj Das</h1>
+          <p id="tagline" class="mt-2 text-sm sm:text-base text-slate-300 font-medium">Video Editor &amp; Motion Graphics Artist</p>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <a id="hero-mail-btn" href="mailto:pd506661@gmail.com?subject=Project%20Enquiry" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-teal-500 hover:from-violet-500 hover:to-teal-400 text-white text-sm font-semibold shadow-lg shadow-violet-600/20 transition transform hover:-translate-y-0.5 flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            Start a Project
+          </a>
+          <button onclick="editProfile()" class="edit-only px-4 py-2.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/30 text-violet-200 text-xs font-semibold transition flex items-center gap-1.5">
+            <span>✎</span> Edit Profile
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 my-7">
+      <nav aria-label="Portfolio sections" class="inline-flex p-1.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-md overflow-x-auto max-w-full">
+        <button class="tab active px-5 py-2.5 rounded-xl text-sm font-semibold transition whitespace-nowrap" data-tab="work" onclick="showTab('work')">
+          Work
+        </button>
+        <button class="tab px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap" data-tab="about" onclick="showTab('about')">
+          About &amp; Details
+        </button>
+        <button class="tab px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap" data-tab="contact" onclick="showTab('contact')">
+          Contact Details
+        </button>
+      </nav>
+
+      <!-- Studio Data Tools (Only in Edit Mode) -->
+      <div class="edit-only flex items-center gap-2 self-start sm:self-auto">
+        <button onclick="exportData()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300 transition" title="Download backup JSON">
+          ↓ Export Backup
+        </button>
+        <button onclick="confirmReset()" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-medium text-rose-300 transition" title="Reset to defaults">
+          ↺ Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Tab Panels -->
+    <main>
+      <!-- WORK SECTION -->
+      <section id="work" class="glass-panel rounded-3xl p-6 sm:p-8 animate-section">
+        <!-- Category Filter Chips & Toolbar -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div id="categories" class="flex flex-wrap gap-2"></div>
+          
+          <div class="flex items-center justify-between md:justify-end gap-3">
+            <span id="work-count" class="text-xs font-bold uppercase tracking-widest text-slate-400">0 PROJECTS</span>
+            <div class="edit-only flex items-center gap-2">
+              <button onclick="editCategories()" class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+                ✎ Categories
+              </button>
+              <button onclick="addVideo()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-violet-600 to-teal-500 hover:from-violet-500 hover:to-teal-400 text-white text-xs font-bold shadow-md transition">
+                ＋ Add Video
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Video Grid -->
+        <div id="video-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- ABOUT SECTION -->
+      <section id="about" class="glass-panel rounded-3xl p-6 sm:p-8 hidden animate-section">
+        <div class="flex items-center justify-end mb-4 edit-only">
+          <button onclick="editAbout()" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+            ✎ Edit Bio &amp; Location
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Story Card -->
+          <div class="lg:col-span-7 glass-card rounded-2xl p-6">
+            <h3 class="font-display text-lg font-bold text-white mb-3 flex items-center gap-2">
+              <span class="w-1.5 h-5 rounded-full bg-violet-500"></span>
+              About Me
+            </h3>
+            <div id="about-copy" class="text-sm sm:text-[15px] leading-relaxed text-slate-300 whitespace-pre-line"></div>
+          </div>
+
+          <!-- Location & Toolkit Column -->
+          <div class="lg:col-span-5 flex flex-col gap-6">
+            <!-- Location -->
+            <div class="glass-card rounded-2xl p-6">
+              <h3 class="font-display text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">Location</h3>
+              <div id="location" class="flex items-center gap-3 text-base font-semibold text-white">
+                <span class="w-9 h-9 rounded-xl bg-teal-400/10 border border-teal-400/25 flex items-center justify-center text-teal-300">⌖</span>
+                <span>Kolkata, West Bengal</span>
+              </div>
+            </div>
+
+            <!-- Software Tools -->
+            <div class="glass-card rounded-2xl p-6 flex-1">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-display text-lg font-bold text-white">Creative Toolkit</h3>
+                <button onclick="editSoftware()" class="edit-only px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+                  ✎ Edit
+                </button>
+              </div>
+              <div id="software-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Work Experience Timeline -->
+        <div class="glass-card rounded-2xl p-6 mt-6">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-1.5 h-5 rounded-full bg-teal-400"></span>
+              Work Experience &amp; Training
+            </h3>
+            <button onclick="editExperience()" class="edit-only px-3.5 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+              ✎ Edit
+            </button>
+          </div>
+          <div id="experience" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- CONTACT SECTION -->
+      <section id="contact" class="glass-panel rounded-3xl p-6 sm:p-8 hidden animate-section">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-white/10">
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">Let’s Connect</h2>
+            <p class="text-sm text-slate-400 mt-1">Have a project in mind? Reach out directly via email, phone, or WhatsApp.</p>
+          </div>
+          <button onclick="editContact()" class="edit-only self-start px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+            ✎ Edit Contact
+          </button>
+        </div>
+
+        <div id="contact-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6"></div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-12 text-center text-xs text-slate-500">
+      © <span id="year"></span> <span id="footer-name">Pankaj Das</span> · Crafted for Motion &amp; Visual Storytelling.
+    </footer>
+  </div>
+
+  <!-- Floating Edit Mode Toggle Pill -->
+  <div class="fixed bottom-5 right-5 z-40">
+    <button id="edit-toggle-btn" onclick="toggleEditMode()" class="group flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-white/15 text-xs font-semibold text-slate-200 shadow-2xl backdrop-blur-xl transition-all duration-300">
+      <span id="edit-dot" class="w-2 h-2 rounded-full bg-slate-500 group-hover:bg-violet-400 transition"></span>
+      <span id="edit-toggle-label">Customize Portfolio</span>
+    </button>
+  </div>
+
+  <!-- Hidden File Input for Cover/Avatar -->
+  <input id="file-input" type="file" accept="image/*" class="hidden">
+
+  <!-- Edit Modal -->
+  <div id="modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
+    <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-3xl bg-[#111625] border border-white/15 p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <h3 id="modal-title" class="font-display text-lg font-bold text-white">Edit</h3>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center text-lg transition">×</button>
+      </div>
+      <div id="modal-body" class="py-4 space-y-4"></div>
+      <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-white/10">
+        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 transition">Cancel</button>
+        <button id="modal-save" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-teal-500 hover:from-violet-500 hover:to-teal-400 text-xs font-bold text-white shadow-lg transition">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Lightbox Theater Modal -->
+  <div id="lightbox" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden items-center justify-center p-4 sm:p-8" onclick="if(event.target===this) closeLightbox()">
+    <div class="w-full max-w-4xl rounded-3xl bg-[#0d111d] border border-white/15 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+        <div>
+          <span id="lb-cat" class="text-[11px] font-bold uppercase tracking-widest text-teal-400">Category</span>
+          <h3 id="lb-title" class="font-display text-lg font-bold text-white">Project Title</h3>
+        </div>
+        <button onclick="closeLightbox()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 text-white flex items-center justify-center text-xl transition">×</button>
+      </div>
+      <div class="aspect-video bg-black flex items-center justify-center">
+        <video id="lb-video" controls playsinline class="w-full h-full object-contain"></video>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Preserved Original Default Data Structure
+    const DEFAULT = {
+      name: "Pankaj Das",
+      tagline: "Video Editor & Motion Graphics Artist",
+      workIntro: "A collection of projects across different creative disciplines.",
+      categories: ["All", "Motion Graphics", "Video Editing", "Compositing", "Roto"],
+      videos: [],
+      location: "Kolkata, West Bengal",
+      about: "Hi, I’m Pankaj Das.\nI’m a Video Editor and Motion Graphics Artist with 4 years of experience under my belt. For me, video editing isn't just about cutting clips together—it’s about rhythm, emotion, and storytelling.\nOver the last four years, I’ve honed my skills in pacing, color grading, and creating dynamic motion graphics that catch the eye and hold attention. Whether it's high-energy social media content, sleek corporate videos, or custom animations, I love bringing a unique creative spark to every project.\nLet's build something amazing together!",
+      software: [
+        { name: "Adobe After Effects", short: "Ae", desc: "Motion Graphics & VFX" },
+        { name: "Adobe Premiere Pro", short: "Pr", desc: "Video Editing" },
+        { name: "Adobe Photoshop", short: "Ps", desc: "Image Editing" },
+        { name: "Adobe Illustrator", short: "Ai", desc: "Vector Design" }
+      ],
+      experience: [
+        { company: "Ativitaa", date: "2025–Present", role: "Video Editing & Motion Graphics" },
+        { company: "Ray & Martin", date: "2022–2025", role: "Motion Graphics & Compositing" },
+        { company: "VFX & Animation Course", date: "2019–2021", role: "" }
+      ],
+      email: "pd506661@gmail.com",
+      phone: "7719188305",
+      whatsapp: "917719188305",
+      cover: "",
+      avatar: ""
+    };
+
+    let data;
+    try {
+      const saved = JSON.parse(localStorage.getItem("pankajPortfolio") || "{}");
+      data = { ...DEFAULT, ...saved };
+      if (!Array.isArray(data.categories) || !data.categories.length) data.categories = [...DEFAULT.categories];
+      if (!Array.isArray(data.videos)) data.videos = [];
+      if (!Array.isArray(data.software)) data.software = [...DEFAULT.software];
+      if (!Array.isArray(data.experience)) data.experience = [...DEFAULT.experience];
+    } catch (e) {
+      data = JSON.parse(JSON.stringify(DEFAULT));
+    }
+
+    let activeCategory = "All";
+    let pendingTarget = "";
+    let currentSave = () => {};
+    let isEditMode = false;
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(msg) {
+      const toast = $("toast");
+      $("toast-msg").textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+      }, 2400);
+    }
+
+    function persist() {
+      try {
+        localStorage.setItem("pankajPortfolio", JSON.stringify(data));
+      } catch (err) {
+        showToast("Storage full — try a smaller video file");
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    // Edit Mode Toggle
+    function toggleEditMode() {
+      isEditMode = !isEditMode;
+      document.body.classList.toggle("edit-mode", isEditMode);
+      const btn = $("edit-toggle-btn");
+      const dot = $("edit-dot");
+      const label = $("edit-toggle-label");
+      const badge = $("edit-badge");
+
+      if (isEditMode) {
+        btn.classList.add("border-violet-400/50", "bg-violet-950/90", "text-white");
+        dot.classList.remove("bg-slate-500");
+        dot.classList.add("bg-teal-400", "animate-ping");
+        label.textContent = "Done Editing";
+        badge.classList.remove("hidden");
+        showToast("Edit Mode enabled");
+      } else {
+        btn.classList.remove("border-violet-400/50", "bg-violet-950/90", "text-white");
+        dot.classList.add("bg-slate-500");
+        dot.classList.remove("bg-teal-400", "animate-ping");
+        label.textContent = "Customize Portfolio";
+        badge.classList.add("hidden");
+        showToast("Viewing clean portfolio");
+      }
+    }
+
+    // Tab Navigation
+    function showTab(tab) {
+      document.querySelectorAll(".tab").forEach(b => {
+        const isActive = b.dataset.tab === tab;
+        b.classList.toggle("active", isActive);
+        if (isActive) {
+          b.classList.add("bg-gradient-to-r", "from-violet-600/80", "to-teal-500/80", "text-white", "shadow-lg");
+          b.classList.remove("text-slate-400");
+        } else {
+          b.classList.remove("bg-gradient-to-r", "from-violet-600/80", "to-teal-500/80", "text-white", "shadow-lg");
+          b.classList.add("text-slate-400");
+        }
+      });
+
+      ["work", "about", "contact"].forEach(id => {
+        const el = $(id);
+        if (id === tab) {
+          el.classList.remove("hidden");
+          el.classList.remove("animate-section");
+          void el.offsetWidth;
+          el.classList.add("animate-section");
+        } else {
+          el.classList.add("hidden");
+        }
+      });
+    }
+
+    // Authentic Adobe Badge Styling Helper
+    function getSoftwareBadgeStyle(short) {
+      const code = (short || "").trim().toLowerCase();
+      if (code === "ae") {
+        return {
+          bg: "bg-[#00005B]",
+          border: "border-[#9999FF]/50",
+          text: "text-[#9999FF]",
+          glow: "shadow-[0_0_20px_rgba(153,153,255,0.22)]"
+        };
+      }
+      if (code === "pr") {
+        return {
+          bg: "bg-[#00005B]",
+          border: "border-[#EA77FF]/50",
+          text: "text-[#EA77FF]",
+          glow: "shadow-[0_0_20px_rgba(234,119,255,0.22)]"
+        };
+      }
+      if (code === "ps") {
+        return {
+          bg: "bg-[#001E36]",
+          border: "border-[#31A8FF]/50",
+          text: "text-[#31A8FF]",
+          glow: "shadow-[0_0_20px_rgba(49,168,255,0.22)]"
+        };
+      }
+      if (code === "ai") {
+        return {
+          bg: "bg-[#330000]",
+          border: "border-[#FF9A00]/50",
+          text: "text-[#FF9A00]",
+          glow: "shadow-[0_0_20px_rgba(255,154,0,0.22)]"
+        };
+      }
+      return {
+        bg: "bg-slate-900",
+        border: "border-teal-400/40",
+        text: "text-teal-300",
+        glow: "shadow-[0_0_20px_rgba(45,212,191,0.15)]"
+      };
+    }
+
+    // Main Render Engine
+    function render() {
+      $("name").textContent = data.name;
+      $("footer-name").textContent = data.name;
+      $("tagline").textContent = data.tagline;
+      $("hero-mail-btn").href = `mailto:${encodeURIComponent(data.email)}?subject=Project%20Enquiry`;
+
+      const coverEl = $("cover");
+      if (data.cover) {
+        coverEl.style.backgroundImage = `url("${data.cover}")`;
+        coverEl.classList.remove("default-cover");
+      } else {
+        coverEl.style.backgroundImage = "";
+        coverEl.classList.add("default-cover");
+      }
+
+      const initials = (data.name || "PD").split(" ").map(x => x[0]).slice(0, 2).join("").toUpperCase();
+      $("avatar").innerHTML = data.avatar
+        ? `<img src="${data.avatar}" alt="${esc(data.name)}" class="w-full h-full object-cover">`
+        : `<span>${esc(initials)}</span>`;
+
+      $("about-copy").textContent = data.about;
+      $("location").innerHTML = `<span class="w-9 h-9 rounded-xl bg-teal-400/10 border border-teal-400/25 flex items-center justify-center text-teal-300">⌖</span><span>${esc(data.location)}</span>`;
+      if ($("work-intro")) $("work-intro").textContent = data.workIntro;
+      $("year").textContent = new Date().getFullYear();
+
+      // Categories
+      $("categories").innerHTML = data.categories.map(c => {
+        const active = c === activeCategory;
+        return `<button onclick="setCategory('${esc(c).replace(/'/g, "&#39;")}')" class="px-4 py-2 rounded-full text-xs font-semibold transition border ${
+          active
+            ? "bg-violet-500/20 border-violet-400/60 text-violet-200 shadow-sm shadow-violet-500/20"
+            : "bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/20"
+        }">${esc(c)}</button>`;
+      }).join("");
+
+      // Videos Grid
+      const vids = data.videos.filter(v => activeCategory === "All" || v.category === activeCategory);
+      $("work-count").textContent = `${vids.length} PROJECT${vids.length === 1 ? "" : "S"}`;
+
+      if (vids.length) {
+        $("video-grid").innerHTML = vids.map(v => `
+          <article class="glass-card rounded-2xl overflow-hidden flex flex-col group">
+            <div class="relative aspect-video bg-slate-950 overflow-hidden">
+              ${v.src
+                ? `<video controls preload="metadata" src="${v.src}" class="w-full h-full object-cover"></video>
+                   <button onclick="openLightbox('${v.id}')" title="Theater Mode" class="absolute top-3 right-3 px-2.5 py-1.5 rounded-lg bg-black/70 hover:bg-violet-600 text-white text-[11px] font-semibold backdrop-blur-md border border-white/15 opacity-0 group-hover:opacity-100 transition flex items-center gap-1">
+                     <span>⤢</span> Expand
+                   </button>`
+                : `<div class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-slate-900 to-slate-950">
+                     <div class="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-teal-400 mb-2.5">▶</div>
+                     <div class="text-sm font-semibold text-slate-200">Video Preview Placeholder</div>
+                     <div class="text-xs text-slate-500 mt-1">Enable Edit Mode to upload an MP4 video</div>
+                   </div>`
+              }
+            </div>
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-block px-2.5 py-0.5 rounded-md bg-teal-400/10 border border-teal-400/20 text-teal-300 text-[11px] font-semibold">
+                    ${esc(v.category)}
+                  </span>
+                </div>
+                <h3 class="font-display text-base sm:text-lg font-bold text-white mt-2 group-hover:text-violet-200 transition">${esc(v.title)}</h3>
+              </div>
+              <div class="edit-only flex items-center gap-2 mt-4 pt-3 border-t border-white/10">
+                <button onclick="editVideo('${v.id}')" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 transition">
+                  ✎ Edit
+                </button>
+                <button onclick="removeVideo('${v.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-semibold text-rose-300 transition">
+                  Remove
+                </button>
+              </div>
+            </div>
+          </article>
+        `).join("");
+      } else {
+        $("video-grid").innerHTML = `
+          <div class="col-span-full rounded-2xl border border-dashed border-white/15 bg-white/[0.015] p-10 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-violet-500/10 border border-violet-400/20 flex items-center justify-center mx-auto mb-3 text-violet-300 text-xl">🎬</div>
+            <p class="text-sm font-medium text-slate-300">No projects showcased in <span class="text-white font-semibold">${esc(activeCategory)}</span> yet.</p>
+            <p class="text-xs text-slate-500 mt-1">Switch categories or add a new video reel to display here.</p>
+            <button onclick="addVideo()" class="edit-only mt-4 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold transition">
+              ＋ Add Your First Video
+            </button>
+          </div>
+        `;
+      }
+
+      // Software Tools with Authentic Adobe Badges
+      $("software-grid").innerHTML = data.software.map(s => {
+        const badge = getSoftwareBadgeStyle(s.short);
+        return `
+          <div class="flex items-center gap-3.5 p-3 rounded-xl bg-white/[0.025] border border-white/[0.06] hover:border-white/15 transition">
+            <div class="w-11 h-11 rounded-xl ${badge.bg} border ${badge.border} ${badge.text} ${badge.glow} flex items-center justify-center font-display font-extrabold text-sm tracking-tighter shrink-0">
+              ${esc(s.short)}
+            </div>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white truncate">${esc(s.name)}</div>
+              <div class="text-xs text-slate-400 truncate">${esc(s.desc)}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Work Experience Timeline
+      $("experience").innerHTML = data.experience.map((e, idx) => `
+        <div class="relative pl-6 pb-2 border-l border-white/10 last:pb-0">
+          <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full ${idx === 0 ? 'bg-teal-400 ring-4 ring-teal-400/20' : 'bg-violet-400/70'}"></span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 bg-white/[0.02] border border-white/[0.06] rounded-xl p-4">
+            <div>
+              <h4 class="font-display text-base font-bold text-white">${esc(e.company)}</h4>
+              ${e.role ? `<p class="text-xs sm:text-sm text-slate-400 mt-0.5">${esc(e.role)}</p>` : ""}
+            </div>
+            <span class="inline-block self-start sm:self-center px-3 py-1 rounded-full bg-teal-400/10 border border-teal-400/20 text-teal-300 text-xs font-bold whitespace-nowrap">
+              ${esc(e.date)}
+            </span>
+          </div>
+        </div>
+      `).join("");
+
+      // Contact Cards
+      const cleanPhone = esc(data.phone).replace(/[^0-9+]/g, "");
+      const cleanWa = esc(data.whatsapp).replace(/[^0-9]/g, "");
+      $("contact-grid").innerHTML = `
+        <a href="mailto:${esc(data.email)}" class="glass-card rounded-2xl p-6 block group">
+          <div class="w-11 h-11 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center text-violet-300 mb-4 group-hover:scale-105 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          </div>
+          <div class="text-xs font-medium text-slate-400">Email Me</div>
+          <div class="text-sm sm:text-base font-bold text-white mt-1 break-all group-hover:text-violet-300 transition">${esc(data.email)}</div>
+        </a>
+
+        <a href="tel:${cleanPhone}" class="glass-card rounded-2xl p-6 block group">
+          <div class="w-11 h-11 rounded-xl bg-teal-500/15 border border-teal-400/25 flex items-center justify-center text-teal-300 mb-4 group-hover:scale-105 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
+          </div>
+          <div class="text-xs font-medium text-slate-400">Call Direct</div>
+          <div class="text-sm sm:text-base font-bold text-white mt-1 group-hover:text-teal-300 transition">${esc(data.phone)}</div>
+        </a>
+
+        <a href="https://wa.me/${cleanWa}" target="_blank" rel="noopener" class="glass-card rounded-2xl p-6 block group">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center mb-4 group-hover:scale-105 transition">
+            <svg class="w-5 h-5" viewBox="0 0 32 32" aria-label="WhatsApp icon">
+              <path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L3 29l6.8-1.8A13.2 13.2 0 1 0 16 2.7Z"/>
+              <path fill="#fff" d="M22.8 19.1c-.4-.2-2.2-1.1-2.6-1.2-.3-.1-.6-.2-.8.2-.3.4-1 1.2-1.2 1.4-.2.2-.4.3-.8.1-.4-.2-1.6-.6-3-1.9-1.1-1-1.9-2.2-2.1-2.6-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.6.1-.2 0-.5 0-.7-.1-.2-.8-2-1.1-2.7-.3-.7-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.4-1.2 1.2-1.2 3s1.2 3.4 1.4 3.6c.2.2 2.4 3.7 5.9 5.2.8.3 1.4.5 1.9.6.8.2 1.5.2 2 .1.6-.1 2.2-.9 2.5-1.8.3-.9.3-1.6.2-1.8-.1-.2-.3-.3-.7-.5Z"/>
+            </svg>
+          </div>
+          <div class="text-xs font-medium text-slate-400">WhatsApp</div>
+          <div class="text-sm sm:text-base font-bold text-white mt-1 group-hover:text-emerald-300 transition">Chat on WhatsApp</div>
+        </a>
+      `;
+    }
+
+    function setCategory(c) {
+      activeCategory = c;
+      render();
+    }
+
+    // Lightbox Functions
+    function openLightbox(id) {
+      const v = data.videos.find(item => item.id === id);
+      if (!v || !v.src) return;
+      $("lb-cat").textContent = v.category;
+      $("lb-title").textContent = v.title;
+      const vid = $("lb-video");
+      vid.src = v.src;
+      $("lightbox").classList.remove("hidden");
+      $("lightbox").classList.add("flex");
+      vid.play().catch(() => {});
+    }
+
+    function closeLightbox() {
+      const vid = $("lb-video");
+      vid.pause();
+      vid.src = "";
+      $("lightbox").classList.add("hidden");
+      $("lightbox").classList.remove("flex");
+    }
+
+    // Modal Helpers
+    function openModal(title, body, save) {
+      $("modal-title").textContent = title;
+      $("modal-body").innerHTML = body;
+      currentSave = save;
+      $("modal").classList.remove("hidden");
+      $("modal").classList.add("flex");
+    }
+
+    function closeModal() {
+      $("modal").classList.add("hidden");
+      $("modal").classList.remove("flex");
+    }
+
+    $("modal-save").onclick = () => {
+      currentSave();
+      persist();
+      render();
+      closeModal();
+      showToast("Changes saved");
+    };
+
+    function field(label, id, value, type = "text", extra = "") {
+      return `
+        <div>
+          <label for="${id}" class="block text-xs font-semibold text-slate-300 mb-1.5">${label}</label>
+          <input id="${id}" type="${type}" value="${esc(value)}" ${extra}
+            class="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white focus:border-violet-500 focus:outline-none transition">
+        </div>
+      `;
+    }
+
+    function area(label, id, value) {
+      return `
+        <div>
+          <label for="${id}" class="block text-xs font-semibold text-slate-300 mb-1.5">${label}</label>
+          <textarea id="${id}" rows="4"
+            class="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white focus:border-violet-500 focus:outline-none transition">${esc(value)}</textarea>
+        </div>
+      `;
+    }
+
+    // Section Editors
+    function editProfile() {
+      openModal(
+        "Edit Profile",
+        field("Your Name", "f-name", data.name) + field("Professional Title", "f-tag", data.tagline),
+        () => {
+          data.name = $("f-name").value.trim() || DEFAULT.name;
+          data.tagline = $("f-tag").value.trim() || DEFAULT.tagline;
+        }
+      );
+    }
+
+    function editWorkIntro() {
+      openModal(
+        "Edit Work Introduction",
+        area("Introduction", "f-intro", data.workIntro),
+        () => {
+          data.workIntro = $("f-intro").value;
+        }
+      );
+    }
+
+    function editAbout() {
+      openModal(
+        "Edit About & Location",
+        field("Location", "f-loc", data.location) + area("About Me", "f-about", data.about),
+        () => {
+          data.location = $("f-loc").value;
+          data.about = $("f-about").value;
+        }
+      );
+    }
+
+    function editContact() {
+      openModal(
+        "Edit Contact Details",
+        field("Email Address", "f-email", data.email, "email") +
+        field("Phone Number", "f-phone", data.phone, "tel") +
+        field("WhatsApp Number (digits with country code)", "f-wa", data.whatsapp, "tel"),
+        () => {
+          data.email = $("f-email").value.trim();
+          data.phone = $("f-phone").value.trim();
+          data.whatsapp = $("f-wa").value.trim();
+        }
+      );
+    }
+
+    function editSoftware() {
+      const body = data.software.map((s, i) => `
+        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-teal-400">Software ${i + 1}</div>
+          ${field("Name", `sw-n-${i}`, s.name)}
+          <div class="grid grid-cols-2 gap-3">
+            ${field("Badge Code (e.g. Ae, Pr)", `sw-s-${i}`, s.short)}
+            ${field("Speciality", `sw-d-${i}`, s.desc)}
+          </div>
+        </div>
+      `).join("");
+
+      openModal("Edit Creative Toolkit", body, () => {
+        data.software.forEach((s, i) => {
+          s.name = $(`sw-n-${i}`).value;
+          s.short = $(`sw-s-${i}`).value;
+          s.desc = $(`sw-d-${i}`).value;
+        });
+      });
+    }
+
+    function editExperience() {
+      const body = data.experience.map((e, i) => `
+        <div class="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-violet-400">Milestone ${i + 1}</div>
+          ${field("Company / Course", `ex-c-${i}`, e.company)}
+          <div class="grid grid-cols-2 gap-3">
+            ${field("Date Range", `ex-d-${i}`, e.date)}
+            ${field("Role / Details", `ex-r-${i}`, e.role)}
+          </div>
+        </div>
+      `).join("");
+
+      openModal("Edit Experience & Training", body, () => {
+        data.experience.forEach((e, i) => {
+          e.company = $(`ex-c-${i}`).value;
+          e.date = $(`ex-d-${i}`).value;
+          e.role = $(`ex-r-${i}`).value;
+        });
+      });
+    }
+
+    function editCategories() {
+      const editable = data.categories.filter(c => c !== "All").join(", ");
+      openModal(
+        "Edit Work Categories",
+        area("Categories (comma separated)", "f-cats", editable) +
+        `<p class="text-xs text-slate-400">“All” is included automatically.</p>`,
+        () => {
+          const names = $("f-cats").value.split(",").map(x => x.trim()).filter(Boolean);
+          data.categories = ["All", ...new Set(names)];
+          data.videos.forEach(v => {
+            if (!data.categories.includes(v.category)) {
+              v.category = data.categories[1] || "All";
+            }
+          });
+          if (!data.categories.includes(activeCategory)) activeCategory = "All";
+        }
+      );
+    }
+
+    // Video Add/Edit/Delete (Custom Modal instead of native confirm)
+    function addVideo() {
+      videoForm(null);
+    }
+
+    function editVideo(id) {
+      videoForm(data.videos.find(v => v.id === id));
+    }
+
+    function videoForm(v) {
+      const cats = data.categories.filter(c => c !== "All");
+      const body =
+        field("Project Title", "v-title", v?.title || "New Showreel Project") +
+        `<div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Category</label>
+          <select id="v-cat" class="w-full rounded-xl bg-slate-950 border border-white/15 px-3.5 py-2.5 text-sm text-white focus:border-violet-500 focus:outline-none">
+            ${cats.map(c => `<option ${v?.category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+          </select>
+        </div>` +
+        `<div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Video File ${v?.src ? "(optional: replace current video)" : ""}</label>
+          <input id="v-file" type="file" accept="video/*" class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-violet-600 file:text-white hover:file:bg-violet-500 cursor-pointer">
+        </div>
+        <p class="text-xs text-slate-400">Tip: Compressed MP4 files load fastest and save cleanly in browser storage.</p>`;
+
+      openModal(v ? "Edit Video Project" : "Add Video Project", body, () => {
+        const file = $("v-file").files[0];
+        const obj = v || { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())), src: "" };
+        obj.title = $("v-title").value.trim() || "Untitled Project";
+        obj.category = $("v-cat").value;
+
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = () => {
+            obj.src = reader.result;
+            if (!v) data.videos.unshift(obj);
+            persist();
+            render();
+            showToast("Video uploaded");
+          };
+          reader.readAsDataURL(file);
+        } else if (!v) {
+          data.videos.unshift(obj);
+        }
+      });
+    }
+
+    function removeVideo(id) {
+      const target = data.videos.find(v => v.id === id);
+      if (!target) return;
+      openModal(
+        "Remove Project",
+        `<p class="text-sm text-slate-300">Are you sure you want to remove <strong class="text-white">${esc(target.title)}</strong> from your portfolio?</p>`,
+        () => {
+          data.videos = data.videos.filter(v => v.id !== id);
+        }
+      );
+    }
+
+    // Cover & Avatar Image Uploads
+    function chooseImage(which) {
+      pendingTarget = which;
+      $("file-input").click();
+    }
+
+    $("file-input").addEventListener("change", e => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        data[pendingTarget] = reader.result;
+        persist();
+        render();
+        showToast(pendingTarget === "cover" ? "Cover updated" : "Profile photo updated");
+      };
+      reader.readAsDataURL(f);
+      e.target.value = "";
+    });
+
+    // Export Backup & Reset Helpers
+    function exportData() {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "pankaj-das-portfolio-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup downloaded");
+    }
+
+    function confirmReset() {
+      openModal(
+        "Reset Portfolio Data",
+        `<p class="text-sm text-slate-300">This will restore all text, categories, experience, and contact details back to Pankaj Das's original defaults.</p>`,
+        () => {
+          localStorage.removeItem("pankajPortfolio");
+          data = JSON.parse(JSON.stringify(DEFAULT));
+          activeCategory = "All";
+        }
+      );
+    }
+
+    // Initialize Tabs & Render
+    showTab("work");
+    render();
+  </script>
+</body>
+</html>
